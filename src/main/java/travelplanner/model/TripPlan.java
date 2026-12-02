@@ -5,35 +5,46 @@ import java.util.List;
 
 /**
  * Rencana perjalanan lengkap milik seorang Traveler.
- *
- * Relasi PBO:
- *  - Association : ke Traveler, Destination, Transportation, Accommodation
- *  - Composition : TripPlan memiliki ItineraryDay[] dan Budget (tidak bisa berdiri sendiri)
+ * Menerapkan konsep PBO:
+ *  - Association : berelasi dengan Traveler, Destination, Transportation, Accommodation.
+ *  - Composition : memiliki Budget dan daftar ItineraryDay (siklus hidup terikat TripPlan).
+ *  - Constructor : validasi people ≥ 1 dan nights ≥ 1 (BR-09).
  */
 public class TripPlan {
 
     private String id;
-    // Association: TripPlan bergantung pada objek-objek di bawah
+    // Association: objek tetap ada meski TripPlan dihapus
     private Traveler traveler;
     private Destination destination;
     private Transportation transportation;
     private Accommodation accommodation;
-    // Composition: Budget dan ItineraryDay dibuat dan dihancurkan bersama TripPlan
+    // Composition: Budget dan ItineraryDay dimiliki secara utuh oleh TripPlan
     private Budget budget;
     private int people;
     private int nights;
     private boolean roundTrip;
-    private List<ItineraryDay> days;    // Composition
+    private List<ItineraryDay> days;
     private PlanStatus status;
 
+    /** Konstruktor default untuk deserialisasi JSON (Gson) dan builder alternatif */
     public TripPlan() {
         this.days = new ArrayList<>();
         this.status = PlanStatus.DRAFT;
     }
 
+    /** Konstruktor lengkap dengan validasi jumlah orang, malam, dan anggaran */
     public TripPlan(String id, Traveler traveler, Destination destination,
                     Transportation transportation, Accommodation accommodation,
                     Budget budget, int people, int nights, boolean roundTrip) {
+        if (people < 1) {
+            throw new IllegalArgumentException("Jumlah orang minimal 1.");
+        }
+        if (nights < 1) {
+            throw new IllegalArgumentException("Jumlah malam minimal 1.");
+        }
+        if (budget == null) {
+            throw new IllegalArgumentException("Budget tidak boleh null.");
+        }
         this.id = id;
         this.traveler = traveler;
         this.destination = destination;
@@ -47,7 +58,14 @@ public class TripPlan {
         this.status = PlanStatus.DRAFT;
     }
 
-    // --- Getter & Setter ---
+    /** Overload konstruktor (Composition): TripPlan langsung membentuk objek Budget sendiri */
+    public TripPlan(String id, Traveler traveler, Destination destination,
+                    Transportation transportation, Accommodation accommodation,
+                    double budgetTotal, int people, int nights, boolean roundTrip) {
+        this(id, traveler, destination, transportation, accommodation,
+             new Budget(budgetTotal), people, nights, roundTrip);
+    }
+
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 
@@ -76,10 +94,17 @@ public class TripPlan {
     public void setRoundTrip(boolean roundTrip) { this.roundTrip = roundTrip; }
 
     public List<ItineraryDay> getDays() { return days; }
-    public void setDays(List<ItineraryDay> days) { this.days = days; }
+    public void setDays(List<ItineraryDay> days) {
+        this.days = (days != null) ? days : new ArrayList<>();
+    }
 
     public PlanStatus getStatus() { return status; }
     public void setStatus(PlanStatus status) { this.status = status; }
 
-    public void addDay(ItineraryDay day) { this.days.add(day); }
+    /** Menambahkan hari ke dalam daftar itinerari (Composition) */
+    public void addDay(ItineraryDay day) {
+        if (day != null) {
+            this.days.add(day);
+        }
+    }
 }
